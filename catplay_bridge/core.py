@@ -28,6 +28,17 @@ class Detector:
         if not math.isfinite(threshold) or threshold<=0:raise ValueError('Invalid threshold')
         self.threshold=threshold;self.baseline=None;self.active=None
         self.last=-1.;self.ready=0.;self.peak=0.
+        self.touch_seq=0;self.last_touch=None
+    def _activate(self,k,amp,now):
+        self.touch_seq+=1
+        info={"seq":self.touch_seq,"sensor":k+1,"amplitude":round(amp,1),"at":now}
+        self.last_touch=info
+        self.notices.append({"type":"touch","sensor":k+1,"amplitude":info["amplitude"]})
+        self.active=k;self.started=now;self.peak=amp;self.fired=False
+        if self.profile=="touchlead" and k+1 in TOUCH_ACTION:
+            self.fired=True
+            return {"sensor":k+1,"duration":0.,"action":TOUCH_ACTION[k+1]}
+        return None
     def update(self,values,now):
         if len(values)!=60 or not all(math.isfinite(x) for x in values):raise ValueError('Invalid frame')
         if not math.isfinite(now) or now<=self.last:raise ValueError('Nonmonotonic time')
@@ -41,17 +52,22 @@ class Detector:
         if self.active is None:
             k=max(range(20),key=amps.__getitem__)
             if now>=self.ready and amps[k]>self.threshold:
-                self.notices.append({"type":"touch","sensor":k+1,"amplitude":round(amps[k],1)})
-                self.active=k;self.started=now;self.peak=amps[k];self.fired=False
-                if self.profile=="touchlead" and k+1 in TOUCH_ACTION:
-                    event={"sensor":k+1,"duration":0.,"action":TOUCH_ACTION[k+1]};self.fired=True
+                event=self._activate(k,amps[k],now) or event
         else:
             k=self.active;self.peak=max(self.peak,amps[k])
-            if self.profile=="default" and now-self.started>2.:
+            max_hold=2. if self.profile=="default" else 3.5
+            if now-self.started>max_hold:
                 self.notices.append({"type":"rebaseline","sensor":k+1,"held":now-self.started})
-                self.active=None;self.pending=None;self.peak=0.;self.ready=now+.08
+                self.active=None;self.pending=None;self.peak=0.;self.fired=False
+                self.ready=now+(.08 if self.profile=="default" else .35)
                 self.baseline=list(values)
                 return None
+            if self.profile=="touchlead" and (self.fired or k+1==20) and now-self.started>=.35:
+                m=max((i for i in range(20) if i!=k),key=amps.__getitem__)
+                if amps[m]>max(self.threshold,amps[k]*1.2):
+                    self.notices.append({"type":"rebaseline","sensor":k+1,"held":now-self.started})
+                    self.baseline[3*k:3*k+3]=values[3*k:3*k+3]
+                    return self._activate(m,amps[m],now)
             if amps[k]<max(self.threshold*.45,self.peak*.45):
                 self.notices.append({"type":"release","sensor":k+1})
                 duration=now-self.started;action=action_for(k+1,duration)
@@ -62,7 +78,7 @@ class Detector:
                     else:
                         if self.pending is not None:event=self.pending
                         self.pending=press;self.deadline=now+self.double_window
-                self.active=None;self.ready=now+(.08 if self.profile=="default" else .35)
+                self.active=None;self.fired=False;self.ready=now+(.08 if self.profile=="default" else .35)
                 # Residual magnetism at release becomes the new rest reference.
                 self.baseline=list(values)
             elif self.profile=="touchlead" and not self.fired and k+1 in (17,18,19) and now-self.started>=2:

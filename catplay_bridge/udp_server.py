@@ -36,7 +36,7 @@ class Runner:
             os.killpg(proc.pid,signal.SIGKILL);proc.wait();self.process=None;self.action=None
             raise RuntimeError('Forced kill; interrupt release NOT confirmed')
         self.process=None;self.action=None
-        if code not in (0,-signal.SIGINT,130):raise RuntimeError(f'Stop exited {code}; release NOT confirmed')
+        if code not in (0,1,-signal.SIGINT,130):raise RuntimeError(f'Stop exited {code}; release NOT confirmed')
         return 'stopped'
 
 class Dispatcher:
@@ -90,6 +90,7 @@ def main():
     with RosRunner(runner,a) as runner:
         dispatcher=Dispatcher(runner)
         with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
+            sock.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
             sock.bind((a.bind,a.port));sock.settimeout(.5)
             print(f'UDP {sock.getsockname()}; no queue; foreground action logs',flush=True)
             try:

@@ -1,0 +1,73 @@
+{
+  "type": "synthetic_kinematic_reference",
+  "dynamic_validation": "NOT_RUN",
+  "training_validation": "NOT_RUN",
+  "train_revision": "1d7fa2fbbd806d6fd38f808f647e5709a097808a",
+  "robolab_revision": "5be222242215741734b6ba50c2460ec0c78d68d1",
+  "asset_revision": "8e0f8f78903dc147a5c094c0fdc14b4a78f1b667",
+  "converter_sha256": "daeb3d5ecda41207da2a2e0d7877b1bd9022c4f430794c0cb38701f28e4414b0",
+  "fps": 50,
+  "root_standing_height_m": 0.7468950174919479,
+  "clips": [
+    {
+      "file": "rpo_crouch_02cm_2s.npz",
+      "frames": 351,
+      "depth_m": 0.02,
+      "transition_s": 2.0,
+      "foot_position_error_m": 3.5296099376580514e-10,
+      "foot_rotation_error_rad": 2.769451334927453e-13,
+      "max_joint_speed_rad_s": 0.29830124974250793,
+      "sha256": "8c09e5a115eda96ae7e85a48de39ab29e36af5cf299ed8eddb3c11da0746f412"
+    },
+    {
+      "file": "rpo_crouch_02cm_3s.npz",
+      "frames": 451,
+      "depth_m": 0.02,
+      "transition_s": 3.0,
+      "foot_position_error_m": 3.135643966700741e-10,
+      "foot_rotation_error_rad": 4.146405441218804e-13,
+      "max_joint_speed_rad_s": 0.19889584183692932,
+      "sha256": "440fbcb963926d0b7415044d0c4154f8101e1726607f4841b17d8e0f860e3712"
+    },
+    {
+      "file": "rpo_crouch_04cm_2s.npz",
+      "frames": 351,
+      "depth_m": 0.04,
+      "transition_s": 2.0,
+      "foot_position_error_m": 3.7510500261461743e-10,
+      "foot_rotation_error_rad": 2.849109836944308e-13,
+      "max_joint_speed_rad_s": 0.4861747622489929,
+      "sha256": "fc0659229bdd8eddff81e1e3e4057b0c4aed5124e25045094bc3a6fe7d2797dd"
+    },
+    {
+      "file": "rpo_crouch_04cm_3s.npz",
+      "frames": 451,
+      "depth_m": 0.04,
+      "transition_s": 3.0,
+      "foot_position_error_m": 3.333088249846128e-10,
+      "foot_rotation_error_rad": 4.084788063352107e-13,
+      "max_joint_speed_rad_s": 0.32414644956588745,
+      "sha256": "3fa53f9c344ae5ec0865bf1b3392366e7d9c042fd9d9753c39ee919b40539cf4"
+    },
+    {
+      "file": "rpo_crouch_06cm_2s.npz",
+      "frames": 351,
+      "depth_m": 0.06,
+      "transition_s": 2.0,
+      "foot_position_error_m": 3.255236080690338e-10,
+      "foot_rotation_error_rad": 3.2671088057156794e-13,
+      "max_joint_speed_rad_s": 0.6348503232002258,
+      "sha256": "28a3af26e5cc5605d9c40bc4c3e097e95ffb5a3a7622fedb6d86f5b3185e0960"
+    },
+    {
+      "file": "rpo_crouch_06cm_3s.npz",
+      "frames": 451,
+      "depth_m": 0.06,
+      "transition_s": 3.0,
+      "foot_position_error_m": 3.0540886486463137e-10,
+      "foot_rotation_error_rad": 4.601319325558961e-13,
+      "max_joint_speed_rad_s": 0.4233565330505371,
+      "sha256": "b0cf8e9fe0db66d9ef45f054583d2ce0ee70fa9811d6ca3377679c8ab704b18a"
+    }
+  ]
+}

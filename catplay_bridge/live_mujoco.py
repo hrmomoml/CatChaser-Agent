@@ -45,7 +45,7 @@ class LiveLoop:
             events.extend(self.detector.notices)
             if event:
                 result=self.play(event['action']);events.append({**event,'status':result})
-                if self.web:self.web.observe(event['sensor'],event['action'],result)
+                if self.web:self.web.observe(event['sensor'],event['action'],result,self.detector.profile)
         if len(self.buffer)>8192:raise ValueError('Serial buffer overflow')
         return events
     def telemetry(self):
@@ -125,12 +125,20 @@ class SimulationRunner:
             data=msg['telemetry'];amps=data['amps'];active=data['active']
             if len(amps)!=20 or not all(type(v) in (int,float) and math.isfinite(v) and v>=0 for v in amps):raise ValueError('Invalid amplitudes')
             if active is not None and (type(active)!=int or active not in range(20)):raise ValueError('Invalid active sensor')
+            if 'profile' in data:
+                if data['profile'] not in ('default','touchlead'):raise ValueError('Invalid profile')
+                self.loop.detector.profile=data['profile']
+            lt=data.get('last_touch')
+            if lt is not None:
+                if not isinstance(lt,dict) or type(lt.get('seq'))!=int or lt['seq']<1 or type(lt.get('sensor'))!=int or lt['sensor'] not in range(1,21) or type(lt.get('amplitude')) not in (int,float) or not math.isfinite(lt['amplitude']) or lt['amplitude']<0:
+                    raise ValueError('Invalid last_touch telemetry')
+                self.loop.detector.last_touch=dict(lt);self.loop.detector.touch_seq=max(self.loop.detector.touch_seq,lt['seq'])
             self.loop.detector.amps=list(amps);self.loop.detector.active=active
             if data.get('config_revision',0)<getattr(self.loop.detector,'ui_revision',0):return
             self.loop.detector.threshold=float(data['threshold']);self.loop.detector.double_window=float(data['double_window'])
-            Detector(self.loop.detector.threshold,double_window=self.loop.detector.double_window)
+            Detector(self.loop.detector.threshold,self.loop.detector.profile,double_window=self.loop.detector.double_window)
     def record(self,msg,result):
-        if self.loop.web and 'sensor' in msg:self.loop.web.observe(msg['sensor'],msg['action'],result)
+        if self.loop.web and 'sensor' in msg:self.loop.web.observe(msg['sensor'],msg['action'],result,self.loop.detector.profile)
     def run(self,action):
         if type(action)!=int or action not in ACTIONS:raise ValueError('Invalid action')
         status=self.loop.play(action)

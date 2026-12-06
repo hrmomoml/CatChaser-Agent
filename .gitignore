@@ -1,0 +1,9 @@
+
+catplay_bridge/.local/
+.venv/
+__pycache__/
+*.pyc
+*.zip
+*.csv
+*.onnx*
+.agent-bridge/
