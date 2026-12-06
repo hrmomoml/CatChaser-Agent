@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小猫陪伴 · 3D 磁触觉互动台</title>
+<script src="/three.min.js"></script>
+<style>
+  :root {
+    --bg1: #fff9f3;
+    --bg2: #f8e6dc;
+    --card: rgba(255, 253, 250, 0.90);
+    --border: #efdcd1;
+    --ink: #4d3730;
+    --muted: #967a6f;
+    --rose: #e67e8e;
+    --coral: #eb7d63;
+    --za: #ffe1d6; --za-bd: #eb8c70;
+    --zb: #fdeec9; --zb-bd: #d9a145;
+    --zc: #ddf1df; --zc-bd: #69a874;
+    --zd: #ece3f9; --zd-bd: #9b82c7;
+    --ze: #fde1ec; --ze-bd: #db769b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+    background:
+      radial-gradient(960px 540px at 12% -8%, #ffe5d8 0%, transparent 60%),
+      radial-gradient(860px 500px at 92% 6%, #fde1eb 0%, transparent 56%),
+      linear-gradient(145deg, var(--bg1), var(--bg2));
+  }
+  .wrap { max-width: 1260px; margin: 0 auto; padding: 20px 20px 38px; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    flex-wrap: wrap; margin-bottom: 18px;
+  }
+  .title-box { display: flex; align-items: center; gap: 12px; }
+  .logo-badge {
+    width: 44px; height: 44px; border-radius: 15px;
+    background: linear-gradient(135deg, #ff9a8b, #f68084);
+    display: grid; place-items: center; color: #fff;
+    box-shadow: 0 8px 18px rgba(235, 125, 115, 0.28);
+  }
+  h1 { font-size: 22px; font-weight: 800; letter-spacing: 0.2px; }
+  .sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+  .hdr-right { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .chip-btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--ink);
+    border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; backdrop-filter: blur(8px); transition: .18s;
+    box-shadow: 0 4px 12px rgba(130, 80, 65, 0.06);
+  }
+  .chip-btn:hover { transform: translateY(-1px); background: #fff; }
+  .conn-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--card); border: 1px solid var(--border);
+    padding: 7px 15px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+    box-shadow: 0 4px 14px rgba(130, 80, 65, 0.07);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #cbb8af; transition: .25s; }
+  .dot.on { background: #58c27d; box-shadow: 0 0 0 4px rgba(88,194,125,0.22); }
+  .dot.act { background: var(--coral); box-shadow: 0 0 0 5px rgba(235,125,99,0.28); }
+
+  .stage { display: grid; grid-template-columns: 1.16fr 0.94fr; gap: 18px; align-items: stretch; }
+  @media (max-width: 960px) { .stage { grid-template-columns: 1fr; } }
+
+  /* Left 3D Viewport */
+  .view-card {
+    display: flex; flex-direction: column; gap: 14px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 26px;
+    padding: 16px; backdrop-filter: blur(10px);
+    box-shadow: 0 14px 36px rgba(140, 90, 72, 0.10);
+  }
+  .view {
+    position: relative; width: 100%; height: 475px;
+    background: radial-gradient(ellipse at 50% 66%, #ffffff 0%, #fff3ec 52%, #f4ded3 100%);
+    border-radius: 20px; overflow: hidden;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.88);
+  }
+  #cv { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+  #cv:active { cursor: grabbing; }
+  .view.kick #cv { animation: canvasPop .75s ease-out; }
+  @keyframes canvasPop {
+    0% { transform: translateY(0) scale(1); }
+    22% { transform: translateY(-6px) scale(1.018); }
+    55% { transform: translateY(2px) scale(0.996); }
+    100% { transform: translateY(0) scale(1); }
+  }
+
+  .cam-bar {
+    position: absolute; left: 14px; top: 14px; z-index: 6;
+    display: flex; gap: 6px; flex-wrap: wrap;
+  }
+  .cam-btn {
+    border: 1px solid rgba(230, 195, 180, 0.85);
+    background: rgba(255, 255, 255, 0.88); color: #6c4f45;
+    border-radius: 999px; padding: 5px 12px; font-size: 11.5px; font-weight: 700;
+    cursor: pointer; backdrop-filter: blur(6px); transition: .15s;
+  }
+  .cam-btn:hover { background: #fff; color: #c9627d; transform: translateY(-1px); }
+
+  .hint {
+    position: absolute; left: 16px; bottom: 13px; right: 16px;
+    display: flex; justify-content: space-between; font-size: 11.5px;
+    color: #9e867c; pointer-events: none;
+  }
+  .loading {
+    position: absolute; inset: 0; z-index: 8;
+    display: flex; align-items: center; justify-content: center; flex-direction: column;
+    gap: 12px; font-size: 13.5px; font-weight: 600; color: #9c8278;
+    background: radial-gradient(ellipse at 50% 68%, #fff, #f9ece4 75%);
+  }
+  .spin {
+    width: 36px; height: 36px; border: 3.5px solid #f7d0d8;
+    border-top-color: var(--rose); border-radius: 50%; animation: sp .9s linear infinite;
+  }
+  @keyframes sp { to { transform: rotate(360deg); } }
+
+  .taptoast {
+    position: absolute; left: 50%; top: 15%; transform: translate(-50%, -50%) scale(.82);
+    opacity: 0; pointer-events: none; z-index: 7;
+    background: rgba(255, 255, 255, 0.95); border: 1px solid #f2cfd7;
+    border-radius: 999px; padding: 8px 18px;
+    box-shadow: 0 10px 26px rgba(190, 105, 125, 0.22);
+    font-size: 14px; font-weight: 800; color: #c85c77; white-space: nowrap;
+  }
+  .taptoast.show { animation: tapPop 1.25s cubic-bezier(.2, 1.35, .4, 1) forwards; }
+  .taptoast .num {
+    display: inline-block; background: linear-gradient(135deg, #f08ca0, #e06c84);
+    color: #fff; border-radius: 999px; padding: 1px 9px; margin-right: 7px; font-size: 12px;
+  }
+  @keyframes tapPop {
+    0% { opacity: 0; transform: translate(-50%, -25%) scale(.72); }
+    18% { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
+    72% { opacity: 1; transform: translate(-50%, -56%) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -82%) scale(.95); }
+  }
+  .fx {
+    position: absolute; pointer-events: none; z-index: 5;
+    animation: floatFx 1.2s ease-out forwards;
+    filter: drop-shadow(0 3px 6px rgba(205, 115, 135, 0.28));
+  }
+  @keyframes floatFx {
+    0% { opacity: 0; transform: translateY(0) scale(.5); }
+    22% { opacity: 1; transform: translateY(-14px) scale(1.12); }
+    100% { opacity: 0; transform: translateY(-96px) scale(.92); }
+  }
+  .ripple {
+    position: absolute; left: 50%; top: 56%; width: 12px; height: 12px;
+    margin: -6px 0 0 -6px; border: 2.5px solid #ec95a6; border-radius: 50%;
+    pointer-events: none; z-index: 4; animation: rip .75s ease-out forwards;
+  }
+  @keyframes rip { to { width: 200px; height: 200px; margin: -100px 0 0 -100px; opacity: 0; } }
+
+  /* Mood + Stats under 3D Cat */
+  .companion-strip {
+    display: grid; grid-template-columns: 1.3fr repeat(3, 0.55fr); gap: 10px; align-items: stretch;
+  }
+  @media (max-width: 680px) { .companion-strip { grid-template-columns: 1fr 1fr; } }
+  .mood-box {
+    background: linear-gradient(135deg, #fff9f5, #fff0f3);
+    border: 1px solid #f2dce2; border-radius: 18px; padding: 11px 15px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .mood-title { font-size: 15px; font-weight: 800; color: #bd5972; }
+  .mood-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .mini-stat {
+    background: #fffaf5; border: 1px solid #f0dfd2; border-radius: 18px;
+    padding: 9px 8px; text-align: center; display: flex; flex-direction: column; justify-content: center;
+  }
+  .mini-stat b { font-size: 19px; font-weight: 800; color: #bf604a; }
+  .mini-stat span { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .zone-heat { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .zpill {
+    border-radius: 14px; padding: 8px 6px; text-align: center;
+    font-size: 12px; font-weight: 800; border: 1px solid transparent;
+    letter-spacing: 0.3px;
+  }
+  .zpill b { display: block; font-size: 15px; margin-top: 2px; }
+
+  /* Right Control Panel */
+  .panel {
+    background: var(--card); border: 1px solid var(--border); border-radius: 26px;
+    padding: 18px 20px; backdrop-filter: blur(10px);
+    box-shadow: 0 14px 36px rgba(140, 90, 72, 0.09);
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .sec-hd { display: flex; justify-content: space-between; align-items: baseline; }
+  .sec-hd h2 { font-size: 15.5px; font-weight: 800; }
+  .sec-hd small { font-size: 11.5px; color: var(--muted); }
+
+  .robot-banner {
+    background: linear-gradient(135deg, #fffdf9, #fff2eb);
+    border: 1px solid #f2dcd0; border-radius: 18px; padding: 12px 15px;
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .rb-left .lbl { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: 0.5px; }
+  .rb-left .act { font-size: 18px; font-weight: 800; color: #c85c46; margin-top: 2px; }
+  .rb-right {
+    background: #ffe8de; color: #a84d38; font-size: 12px; font-weight: 800;
+    padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+  }
+
+  .gauge-box {
+    background: #fffaf6; border: 1px solid #f0dfd3; border-radius: 16px; padding: 10px 14px;
+  }
+  .gauge-row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; }
+  .gauge-row b { color: var(--rose); font-weight: 800; }
+  .bar-track { height: 8px; background: #f3e6de; border-radius: 99px; overflow: hidden; }
+  .bar-fill-force {
+    display: block; height: 100%; width: 0%;
+    background: linear-gradient(90deg, #f7b8c4, #e67388, #eb7d63);
+    border-radius: 99px; transition: width .12s ease;
+  }
+
+  .pad-tools {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    background: #fff7f0; border: 1px solid #f2e0d2; border-radius: 13px; padding: 7px 11px;
+  }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .chk input { width: 15px; height: 15px; accent-color: var(--coral); cursor: pointer; }
+  .legend { display: flex; flex-wrap: wrap; gap: 5px; }
+  .leg { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; border: 1px solid transparent; }
+
+  .pads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .pad-btn {
+    border: 1.5px solid rgba(0,0,0,0.05); border-radius: 14px; padding: 10px 4px;
+    cursor: pointer; color: var(--ink); font-family: inherit; text-align: center;
+    transition: transform .12s ease, box-shadow .15s ease, border-color .15s ease;
+  }
+  .pad-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 12px rgba(130, 80, 65, 0.12); }
+  .pad-btn.active, .pad-btn.hit {
+    border-color: #9e4736 !important;
+    box-shadow: 0 0 0 3px rgba(235, 125, 99, 0.30);
+    transform: scale(1.04);
+  }
+  .p-top { display: block; font-size: 15px; font-weight: 800; letter-spacing: 0.4px; }
+  .p-sub { display: block; font-size: 10.5px; font-weight: 700; opacity: 0.72; margin-top: 2px; letter-spacing: 0.4px; }
+
+  .cfg-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 9px; }
+  .fld { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 700; color: var(--muted); }
+  .fld input {
+    width: 86px; padding: 6px 9px; border-radius: 10px;
+    border: 1px solid #dfc8b8; background: #fff; color: var(--ink); font: inherit; font-weight: 700;
+  }
+  .save-btn {
+    border: 0; border-radius: 10px; padding: 7px 14px; cursor: pointer;
+    background: linear-gradient(135deg, #ef8b73, #df6a52); color: #fff;
+    font: inherit; font-size: 12px; font-weight: 800;
+    box-shadow: 0 4px 12px rgba(223, 106, 82, 0.25);
+  }
+  .preset {
+    border: 1px solid #e7d2c3; background: #fff9f3; color: var(--ink);
+    border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .preset:hover { background: #ffecde; }
+  #feedback { font-size: 11.5px; color: #b25642; font-weight: 700; min-height: 16px; }
+
+  /* Bottom Row: 20-Channel Spectrum + Recent Log */
+  .bottom { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 18px; margin-top: 18px; }
+  @media (max-width: 960px) { .bottom { grid-template-columns: 1fr; } }
+  .bars-wrap {
+    position: relative; height: 138px; padding: 12px 10px 22px;
+    background: #fffaf4; border: 1px solid #f0dfd1; border-radius: 18px;
+    display: flex; align-items: flex-end; gap: 5px;
+  }
+  .bcol { flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; position: relative; }
+  .bfill {
+    width: 100%; min-height: 3px; border-radius: 6px 6px 2px 2px;
+    background: linear-gradient(180deg, #f19985, #e7c2b3); transition: height .11s ease;
+  }
+  .bfill.hot { background: linear-gradient(180deg, #e35642, #f3957b); }
+  .blbl { position: absolute; bottom: -17px; font-size: 10px; color: var(--muted); font-weight: 700; }
+  #line {
+    position: absolute; left: 8px; right: 8px; border-top: 2px dashed #bc6450;
+    pointer-events: none; transition: bottom .15s ease;
+  }
+  #line-tag {
+    position: absolute; right: 0; top: -17px; font-size: 10.5px; font-weight: 800;
+    color: #9e4c3a; background: #fff2e8; padding: 1px 6px; border-radius: 6px;
+  }
+  .log-box {
+    max-height: 138px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+    list-style: none;
+  }
+  .log-box li {
+    font-size: 12px; padding: 7px 11px; border-radius: 11px;
+    background: #fffaf5; border: 1px solid #f1e1d4; color: #5b4137;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title-box">
+      <div class="logo-badge">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="7" cy="8" r="2.3"/><circle cx="12" cy="6" r="2.3"/><circle cx="17" cy="8" r="2.3"/>
+          <circle cx="5.2" cy="12.5" r="2"/><circle cx="18.8" cy="12.5" r="2"/>
+          <path d="M12 10.5c-3.4 0-5.8 2.6-5.8 5.2 0 2 1.6 3.3 3.6 3.3 1 0 1.6-.3 2.2-.3s1.2.3 2.2.3c2 0 3.6-1.3 3.6-3.3 0-2.6-2.4-5.2-5.8-5.2z"/>
+        </svg>
+      </div>
+      <div>
+        <h1>磁触觉小猫 · 3D 温馨陪伴台</h1>
+        <div class="sub">Zone A–E 单按触发基础动作 (2/3/4/7/8) · 同区连按两次随机触发彩蛋 (5/6/9)</div>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <button class="chip-btn" id="autoRotBtn" type="button">✨ 轻柔环绕：开</button>
+      <button class="chip-btn" id="soundBtn" type="button">🔊 喵音：开</button>
+      <div class="conn-pill"><span class="dot" id="led"></span><span id="state">正在连接…</span></div>
+    </div>
+  </header>
+
+  <div class="stage">
+    <!-- Left: 3D Cat Viewport + Mood + Zone Counts -->
+    <div class="view-card">
+      <div class="view" id="viewBox">
+        <div class="loading" id="loading">
+          <div class="spin"></div>
+          <div id="loadtxt">正在唤醒 3D 小猫…</div>
+        </div>
+        <div class="cam-bar">
+          <button class="cam-btn" data-yaw="0.06" data-pitch="0.07" data-dist="2.75">🐾 正面视角</button>
+          <button class="cam-btn" data-yaw="0.72" data-pitch="0.13" data-dist="2.90">🌸 侧面视角</button>
+          <button class="cam-btn" data-yaw="2.55" data-pitch="0.17" data-dist="3.00">🎀 背面视角</button>
+        </div>
+        <canvas id="cv"></canvas>
+        <div id="rippleLayer" style="position:absolute;inset:0;pointer-events:none"></div>
+        <div id="fxLayer" style="position:absolute;inset:0;pointer-events:none"></div>
+        <div class="taptoast" id="taptoast"></div>
+        <div class="hint">
+          <span>拖动 360° 旋转 · 滚轮缩放 · 点击 3D 小猫或右侧编号触发</span>
+          <span id="peakTxt">PEAK 0</span>
+        </div>
+      </div>
+
+      <div class="companion-strip">
+        <div class="mood-box">
+          <div class="mood-title" id="mood">今天也想被温柔摸摸 ~ ♡</div>
+          <div class="mood-sub" id="moodSub">触摸感应垫、点击 3D 模型或右侧矩阵即可联动</div>
+        </div>
+        <div class="mini-stat"><b id="st-count">0</b><span>今日互动</span></div>
+        <div class="mini-stat"><b id="st-done">0</b><span>完成动作</span></div>
+        <div class="mini-stat"><b id="st-preempt">0</b><span>平滑切换</span></div>
+      </div>
+
+      <div class="zone-heat" id="zones"></div>
+    </div>
+
+    <!-- Right: Robot Status + 5x4 Pad + Sensitivity -->
+    <div class="panel">
+      <div class="robot-banner">
+        <div class="rb-left">
+          <div class="lbl">ROBOPARTY ACTION STATUS</div>
+          <div class="act" id="actTitle">IDLE · 待命中</div>
+        </div>
+        <div class="rb-right" id="phaseBadge">READY</div>
+      </div>
+
+      <div class="gauge-box">
+        <div class="gauge-row">
+          <span>TOUCH INTENSITY</span>
+          <span>力度 <b id="fv">0.00</b> · 峰值 <b id="sigv">0</b> / 阈值 <span id="sigth">180</span></span>
+        </div>
+        <div class="bar-track"><i class="bar-fill-force" id="fbar"></i></div>
+      </div>
+
+      <div class="sec-hd">
+        <h2>🌼 5×4 SENSOR MATRIX</h2>
+        <small>序号 #01–#20 · 英文分区 Zone A–E</small>
+      </div>
+
+      <div class="pad-tools">
+        <label class="chk">
+          <input type="checkbox" id="double">
+          <span>Double Tap (随机 5 / 6 / 9)</span>
+        </label>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="preset" data-th="120" data-dw="0.45">120 灵敏</button>
+          <button class="preset" data-th="180" data-dw="0.45">180 默认</button>
+          <button class="preset" data-th="260" data-dw="0.50">260 稳健</button>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span class="leg" style="background:var(--za);border-color:var(--za-bd)">Zone A → 2.py</span>
+        <span class="leg" style="background:var(--zb);border-color:var(--zb-bd)">Zone B → 3.py</span>
+        <span class="leg" style="background:var(--zc);border-color:var(--zc-bd)">Zone C → 4.py</span>
+        <span class="leg" style="background:var(--zd);border-color:var(--zd-bd)">Zone D → 7.py</span>
+        <span class="leg" style="background:var(--ze);border-color:var(--ze-bd)">Zone E → 8.py</span>
+      </div>
+
+      <div class="pads" id="pads"></div>
+
+      <div class="cfg-row">
+        <label class="fld">阈值 Threshold
+          <input id="threshold" type="number" value="180" min="1" max="10000">
+        </label>
+        <label class="fld">双按窗口(s)
+          <input id="window" type="number" value="0.45" min="0.09" max="3" step="0.05">
+        </label>
+        <button class="save-btn" id="save" type="button">应用设置</button>
+      </div>
+      <div id="feedback" role="status"></div>
+    </div>
+  </div>
+
+  <!-- Bottom: 20-Channel Live Signal Bars & Interaction Log -->
+  <div class="bottom">
+    <div class="panel" style="padding:16px 20px">
+      <div class="sec-hd">
+        <h2>📶 20-CHANNEL SIGNAL SPECTRUM</h2>
+        <small>虚线为当前触发门限</small>
+      </div>
+      <div class="bars-wrap" id="bars">
+        <span id="line"><span id="line-tag">TH 180</span></span>
+      </div>
+    </div>
+
+    <div class="panel" style="padding:16px 20px">
+      <div class="sec-hd">
+        <h2>💌 RECENT EVENTS</h2>
+        <small>最近 12 条触发记录</small>
+      </div>
+      <ul class="log-box" id="log">
+        <li>🐾 Waiting for touch input…</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+// 20 测点 -> 3D 模型部件对应关系（仅用于内部高亮，不展示部位文字）
+const SENSOR_PARTS = [
+  ['earL'], ['head'], ['earR'], ['head','body'],
+  ['head'], ['head'], ['head'], ['body','head'],
+  ['pawL'], ['body'], ['pawR'], ['body'],
+  ['body'], ['body'], ['body'], ['tail','body'],
+  ['body'], ['tail'], ['body'], ['tail']
+];
+const PART_TO_SENSOR = { earL:1, earR:3, head:2, pawL:9, pawR:11, body:10, tail:20 };
+
+const GROUPS = [
+  [1,2,5,9],
+  [3,4,8,12],
+  [13,14,17,18],
+  [15,16,19,20],
+  [6,7,10,11]
+];
+const ZONE_META = [
+  { key:'A', action:2, bg:'var(--za)', bd:'var(--za-bd)' },
+  { key:'B', action:3, bg:'var(--zb)', bd:'var(--zb-bd)' },
+  { key:'C', action:4, bg:'var(--zc)', bd:'var(--zc-bd)' },
+  { key:'D', action:7, bg:'var(--zd)', bd:'var(--zd-bd)' },
+  { key:'E', action:8, bg:'var(--ze)', bd:'var(--ze-bd)' }
+];
+const PHASE_DESC = { waiting:'WAITING', idle:'IDLE', playing:'PLAYING', returning:'HOMING' };
+
+const $ = id => document.getElementById(id);
+const fmtNo = n => '#' + String(n).padStart(2, '0');
+const zoneOf = n => ZONE_META[GROUPS.findIndex(a => a.includes(n))];
+
+// Build 5x4 Pads (ONLY Sensor Number + English Zone), Signal Bars, and Zone Chips
+for (let n = 1; n <= 20; n++) {
+  const zm = zoneOf(n);
+  const b = document.createElement('button');
+  b.className = 'pad-btn';
+  b.style.background = zm.bg;
+  b.title = `${fmtNo(n)} · Zone ${zm.key} → ${zm.action}.py`;
+  b.innerHTML = `<span class="p-top">${String(n).padStart(2,'0')}</span><span class="p-sub">Zone ${zm.key}</span>`;
+  b.onclick = () => triggerTouch(n, $('double').checked);
+  $('pads').appendChild(b);
+
+  const col = document.createElement('div');
+  col.className = 'bcol';
+  col.innerHTML = `<div class="bfill" title="${fmtNo(n)} · Zone ${zm.key}"></div><span class="blbl">${String(n).padStart(2,'0')}</span>`;
+  $('bars').appendChild(col);
+}
+ZONE_META.forEach(zm => {
+  const d = document.createElement('div');
+  d.className = 'zpill';
+  d.style.background = zm.bg;
+  d.style.borderColor = zm.bd;
+  d.innerHTML = `Zone ${zm.key}<b id="zc-${zm.key}">0</b>`;
+  $('zones').appendChild(d);
+});
+
+// Sound synthesis
+let audioCtx = null, soundOn = true;
+function ensureAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (_) {}
+}
+document.addEventListener('pointerdown', ensureAudio, { passive: true });
+$('soundBtn').onclick = () => {
+  soundOn = !soundOn;
+  $('soundBtn').textContent = soundOn ? '🔊 喵音：开' : '🔇 喵音：关';
+  if (soundOn) ensureAudio();
+};
+function playTone(zoneIdx, force, isDouble) {
+  if (!soundOn || !audioCtx) return;
+  try {
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = isDouble ? 'sine' : 'triangle';
+    const base = 540 - (zoneIdx % 10) * 16;
+    o.frequency.setValueAtTime(base, t);
+    o.frequency.exponentialRampToValueAtTime(base * (isDouble ? 1.45 : 1.26), t + 0.11);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.08 + 0.05 * force, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + 0.28);
+  } catch (_) {}
+}
+
+// ================= Three.js 3D Cat Stage =================
+const canvas = $('cv');
+let renderer = null, scene = null, camera = null, catRoot = null, sparkles = null, eyeGlintLight = null;
+const PARTS = {};
+const MESH_TO_PART = new Map();
+let halo = null, haloLife = 0;
+let yaw = 0.08, pitch = 0.07, dist = 2.75, targetYaw = null, targetPitch = null, targetDist = null;
+let autoRotate = true, dragging = false, downX = 0, downY = 0, px = 0, py = 0;
+let kickAmp = 0, kickT0 = -10, kickSide = 0;
+
+$('autoRotBtn').onclick = () => {
+  autoRotate = !autoRotate;
+  $('autoRotBtn').textContent = autoRotate ? '✨ 轻柔环绕：开' : '✨ 轻柔环绕：关';
+};
+document.querySelectorAll('.cam-btn').forEach(btn => {
+  btn.onclick = () => {
+    autoRotate = false;
+    $('autoRotBtn').textContent = '✨ 轻柔环绕：关';
+    targetYaw = +btn.dataset.yaw;
+    targetPitch = +btn.dataset.pitch;
+    targetDist = +btn.dataset.dist;
+  };
+});
+
+function makeHaloTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 3, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.35, 'rgba(255,155,175,0.82)');
+  gr.addColorStop(1, 'rgba(255,130,160,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function initThree() {
+  if (typeof THREE === 'undefined') {
+    $('loadtxt').textContent = 'Three.js 未加载，仍可使用右侧矩阵功能';
+    return false;
+  }
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.24;
+
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(33, 1, 0.1, 100);
+
+  // Soft Velvety Studio Lighting + Dedicated Eye Catchlight
+  scene.add(new THREE.HemisphereLight(0xfffbf6, 0xedd2c8, 1.72));
+  const key = new THREE.DirectionalLight(0xfff4e8, 2.15); key.position.set(2.4, 4.0, 3.4); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xffdce5, 0.85); fill.position.set(-3.0, 1.9, 2.4); scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xffead2, 0.92); rim.position.set(0, 2.5, -3.8); scene.add(rim);
+  eyeGlintLight = new THREE.PointLight(0xffffff, 0.75, 4.5);
+  scene.add(eyeGlintLight);
+
+  // Soft Ground Shadow + Plush Pedestal
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(128, 128, 10, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(185,125,110,0.28)');
+  gr.addColorStop(0.55, 'rgba(185,125,110,0.09)');
+  gr.addColorStop(1, 'rgba(185,125,110,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  const shadowPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.6, 2.3),
+    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })
+  );
+  shadowPlane.rotation.x = -Math.PI / 2;
+  shadowPlane.position.y = -0.03;
+  scene.add(shadowPlane);
+
+  const rug = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.86, 0.92, 0.055, 64),
+    new THREE.MeshStandardMaterial({ color: 0xfbe4dd, roughness: 0.94, metalness: 0.0 })
+  );
+  rug.position.y = -0.025;
+  scene.add(rug);
+
+  const rugRim = new THREE.Mesh(
+    new THREE.TorusGeometry(0.88, 0.024, 20, 72),
+    new THREE.MeshStandardMaterial({ color: 0xf4c8d3, roughness: 0.84 })
+  );
+  rugRim.rotation.x = Math.PI / 2;
+  rugRim.position.y = -0.005;
+  scene.add(rugRim);
+
+  // Floating Warm Sparkles
+  const spGeo = new THREE.BufferGeometry();
+  const spPos = new Float32Array(36 * 3);
+  for (let i = 0; i < 36; i++) {
+    const ang = (i / 36) * Math.PI * 2;
+    const rad = 0.76 + (i % 5) * 0.14;
+    spPos[i*3] = Math.cos(ang) * rad;
+    spPos[i*3+1] = 0.15 + (i % 7) * 0.18;
+    spPos[i*3+2] = Math.sin(ang) * rad;
+  }
+  spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
+  sparkles = new THREE.Points(spGeo, new THREE.PointsMaterial({
+    size: 0.052, map: makeHaloTexture(), transparent: true, opacity: 0.62,
+    depthWrite: false, blending: THREE.AdditiveBlending
+  }));
+  scene.add(sparkles);
+
+  // Orbit + Raycast Click on 3D Cat
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true; downX = px = e.clientX; downY = py = e.clientY;
+    targetYaw = targetPitch = targetDist = null;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 4) autoRotate = false;
+    yaw += (e.clientX - px) * 0.008;
+    pitch = Math.max(-0.25, Math.min(0.52, pitch + (e.clientY - py) * 0.005));
+    px = e.clientX; py = e.clientY;
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (!dragging) return;
+    dragging = false;
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) < 5 && catRoot) {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(Array.from(MESH_TO_PART.keys()), false);
+      if (hits.length > 0) {
+        const partName = MESH_TO_PART.get(hits[0].object);
+        let sensor = PART_TO_SENSOR[partName] || 2;
+        if (partName === 'head' && hits[0].point.y < 0.72) sensor = 6;
+        if (partName === 'body' && hits[0].point.z < -0.05) sensor = 12;
+        triggerTouch(sensor, $('double').checked);
+      }
+    }
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    targetDist = null;
+    dist = Math.max(1.65, Math.min(5.0, dist + e.deltaY * 0.002));
+  }, { passive: false });
+
+  return true;
+}
+
+async function load3DCat() {
+  if (!initThree()) return;
+  const setTxt = t => { $('loadtxt').textContent = t; };
+  try {
+    const getJson = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.json(); };
+    const getBuf = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u); return r.arrayBuffer(); };
+    setTxt('正在加载高平滑 3D 模型…');
+    const meta = await getJson('/parts/meta.json');
+    const parts = await Promise.all(meta.parts.map(async p => ({
+      ...p,
+      _vb: await getBuf('/parts/' + p.name + '.bin'),
+      _ib: await getBuf('/parts/' + p.name + '_idx.bin')
+    })));
+    setTxt('正在加载水润眼眸与丝绒毛发贴图…');
+    const loader = new THREE.TextureLoader();
+    const loadTex = u => new Promise((res, rej) => loader.load(u, res, undefined, () => rej(new Error(u))));
+    const tex = await loadTex('/tex_albedo.png');
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.flipY = false;
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    let rghTex = null;
+    try {
+      rghTex = await loadTex('/tex_roughness.png');
+      rghTex.flipY = false;
+    } catch (_) {}
+
+    const matOpts = {
+      map: tex,
+      roughness: rghTex ? 1.0 : 0.88,
+      roughnessMap: rghTex || null,
+      metalness: 0.0,
+      clearcoat: 0.0,
+      sheen: 0.60,
+      sheenRoughness: 0.68,
+      sheenColor: new THREE.Color(0xfff2f6)
+    };
+    const BaseMatClass = THREE.MeshPhysicalMaterial || THREE.MeshStandardMaterial;
+    const baseMat = new BaseMatClass(matOpts);
+
+    catRoot = new THREE.Group();
+    const SCALE = 1.5;
+    catRoot.scale.setScalar(SCALE);
+    scene.add(catRoot);
+
+    halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeHaloTexture(), transparent: true, opacity: 0,
+      depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
+    }));
+    halo.scale.set(0.55, 0.55, 1);
+    halo.renderOrder = 10;
+    scene.add(halo);
+
+    parts.forEach(p => {
+      const g = new THREE.Group();
+      g.position.set(p.pivot[0], p.pivot[1], p.pivot[2]);
+      const v = new Float32Array(p._vb), N = v.length / 8;
+      const pos = new Float32Array(N * 3), nrm = new Float32Array(N * 3), uv = new Float32Array(N * 2);
+      for (let i = 0; i < N; i++) {
+        pos[i*3] = v[i*8] - p.pivot[0]; pos[i*3+1] = v[i*8+1] - p.pivot[1]; pos[i*3+2] = v[i*8+2] - p.pivot[2];
+        nrm[i*3] = v[i*8+3]; nrm[i*3+1] = v[i*8+4]; nrm[i*3+2] = v[i*8+5];
+        uv[i*2] = v[i*8+6]; uv[i*2+1] = v[i*8+7];
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geo.setIndex(new THREE.BufferAttribute(new Uint32Array(p._ib), 1));
+      geo.computeBoundingBox();
+      const mat = baseMat.clone();
+      const mesh = new THREE.Mesh(geo, mat);
+      g.add(mesh);
+      catRoot.add(g);
+      PARTS[p.name] = { group: g, mesh, mat, center: geo.boundingBox.getCenter(new THREE.Vector3()), glow: 0 };
+      MESH_TO_PART.set(mesh, p.name);
+    });
+
+    $('loading').style.display = 'none';
+    requestAnimationFrame(animate3D);
+  } catch (err) {
+    $('loadtxt').textContent = '3D 资源未就绪 (' + err.message + ')';
+  }
+}
+
+function animate3D() {
+  requestAnimationFrame(animate3D);
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== w || canvas.height !== h) {
+    renderer.setSize(w, h, false);
+    camera.aspect = w / Math.max(1, h);
+    camera.updateProjectionMatrix();
+  }
+  const now = performance.now() / 1000;
+  if (autoRotate && !dragging) yaw = 0.08 + Math.sin(now * 0.45) * 0.28; // gentle front-centered sway so cute face stays visible!
+  if (targetYaw !== null) {
+    yaw += (targetYaw - yaw) * 0.12;
+    pitch += (targetPitch - pitch) * 0.12;
+    dist += (targetDist - dist) * 0.12;
+    if (Math.abs(targetYaw - yaw) < 0.003) targetYaw = null;
+  }
+
+  for (const name in PARTS) {
+    const P = PARTS[name];
+    if (P.glow > 0) P.glow = Math.max(0, P.glow - 0.018);
+    P.mat.emissive.setRGB(0.95 * P.glow, 0.34 * P.glow, 0.48 * P.glow);
+    P.mat.emissiveIntensity = 0.88 * P.glow;
+  }
+  if (halo) {
+    if (haloLife > 0) haloLife = Math.max(0, haloLife - 0.016);
+    halo.material.opacity = haloLife * 0.76;
+    const hs = 0.52 + 0.36 * (1 - haloLife);
+    halo.scale.set(hs, hs, 1);
+  }
+  if (sparkles) {
+    sparkles.rotation.y = now * 0.18;
+    sparkles.position.y = Math.sin(now * 1.3) * 0.03;
+  }
+  if (catRoot) {
+    const kd = now - kickT0;
+    let ke = 0;
+    if (kd >= 0 && kd < 1.7 && kickAmp > 0) {
+      const attack = Math.min(1, kd / 0.08);
+      const decay = Math.max(0, 1 - kd / 1.7);
+      const wobble = 0.65 + 0.35 * Math.abs(Math.sin(kd * 15));
+      ke = kickAmp * attack * decay * wobble;
+    }
+    const breathe = 0.012 * Math.sin(now * 1.75);
+    catRoot.position.y = breathe + ke * 0.10;
+    const s = 1 + ke * 0.048;
+    catRoot.scale.set(1.44 * s * (1 + ke * 0.02), 1.56 * s * (1 - ke * 0.032), 1.32 * s * (1 + ke * 0.02));
+    catRoot.rotation.set(ke * 0.028, 0, ke * kickSide * 0.035 + Math.sin(now * 0.9) * 0.012);
+  }
+
+  camera.position.set(
+    Math.sin(yaw) * Math.cos(pitch) * dist,
+    1.02 + Math.sin(pitch) * dist,
+    Math.cos(yaw) * Math.cos(pitch) * dist
+  );
+  camera.lookAt(0, 0.74, 0);
+  if (eyeGlintLight) {
+    eyeGlintLight.position.set(camera.position.x * 0.65 + 0.35, camera.position.y + 0.35, camera.position.z * 0.65 + 0.25);
+  }
+  renderer.render(scene, camera);
+}
+
+function celebrate3D(sensor, force, isDouble, actionNum) {
+  const zoneIdx = sensor - 1;
+  const partNames = SENSOR_PARTS[zoneIdx];
+  if (!partNames) return;
+  const fv = Math.max(0.25, Math.min(1, force || 0.65));
+
+  partNames.forEach(name => {
+    const P = PARTS[name];
+    if (!P) return;
+    P.glow = 1.0;
+    if (halo) {
+      halo.position.copy(P.group.localToWorld(P.center.clone()));
+      haloLife = 1.0;
+    }
+  });
+  kickAmp = 0.82 + 0.5 * fv;
+  kickT0 = performance.now() / 1000;
+  kickSide = [0, 4, 8, 12, 16].includes(zoneIdx) ? -1 : ([2, 6, 10, 14, 18].includes(zoneIdx) ? 1 : 0);
+
+  const view = $('viewBox');
+  view.classList.remove('kick'); void view.offsetWidth; view.classList.add('kick');
+
+  const zm = zoneOf(sensor);
+  const actCode = actionNum ? `${actionNum}.py` : `${zm.action}.py`;
+  const toast = $('taptoast');
+  toast.innerHTML = `<span class="num">${fmtNo(sensor)}</span>Zone ${zm.key} · ${isDouble ? 'Double · ' : ''}${actCode}`;
+  toast.classList.remove('show'); void toast.offsetWidth; toast.classList.add('show');
+
+  const rp = document.createElement('div'); rp.className = 'ripple'; $('rippleLayer').appendChild(rp);
+  setTimeout(() => rp.remove(), 760);
+
+  const layer = $('fxLayer');
+  const icons = isDouble ? ['🌟','💖','✨','🎉'] : ['💗','✨','🐾'];
+  for (let i = 0; i < (isDouble ? 5 : 3); i++) {
+    setTimeout(() => {
+      const el = document.createElement('div');
+      el.className = 'fx';
+      el.textContent = icons[i % icons.length];
+      el.style.left = (34 + Math.random() * 32) + '%';
+      el.style.top = (28 + Math.random() * 24) + '%';
+      el.style.fontSize = (22 + Math.random() * 14) + 'px';
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1200);
+    }, i * 105);
+  }
+  playTone(zoneIdx, fv, isDouble);
+}
+
+// ================= Backend API & Live SSE =================
+let editingCfg = false;
+$('threshold').onfocus = $('window').onfocus = () => { editingCfg = true; };
+$('threshold').onblur = $('window').onblur = () => { editingCfg = false; };
+
+async function post(path, data) {
+  try {
+    const r = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    $('feedback').textContent = path === '/api/config'
+      ? '✨ 灵敏度已更新'
+      : '🐾 指令已同步至主循环';
+  } catch (e) {
+    $('feedback').textContent = '⚠ ' + e.message;
+  }
+}
+
+function triggerTouch(sensor, isDouble) {
+  const padBtns = $('pads').children;
+  if (padBtns[sensor - 1]) {
+    padBtns[sensor - 1].classList.add('hit');
+    setTimeout(() => padBtns[sensor - 1].classList.remove('hit'), 480);
+  }
+  celebrate3D(sensor, 0.78, isDouble, null);
+  post('/api/test_touch', { sensor, double: Boolean(isDouble) });
+}
+
+document.querySelectorAll('.preset').forEach(b => {
+  b.onclick = () => {
+    $('threshold').value = b.dataset.th;
+    $('window').value = b.dataset.dw;
+    post('/api/config', { threshold: +b.dataset.th, double_window: +b.dataset.dw });
+  };
+});
+$('save').onclick = () => post('/api/config', {
+  threshold: +$('threshold').value,
+  double_window: +$('window').value
+});
+
+const KEYS = '1234567890qwertyuiop';
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const idx = KEYS.indexOf(e.key.toLowerCase());
+  if (idx >= 0) triggerTouch(idx + 1, e.shiftKey || $('double').checked);
+});
+
+let prevActive = null, prevCount = 0;
+const es = new EventSource('/events');
+es.onmessage = e => {
+  const s = JSON.parse(e.data);
+  const th = s.threshold || 180;
+  const amps = Array.isArray(s.amps) ? s.amps : new Array(20).fill(0);
+  const peak = Math.max(0, ...amps);
+  const force = peak > th ? Math.min(1, (peak - th) / Math.max(1, 1200 - th) * 0.8 + 0.2) : 0;
+
+  const phaseTxt = PHASE_DESC[s.phase] || s.phase;
+  const actTxt = s.action ? `Action ${s.action} (${s.action}.py)` : 'IDLE · 待命中';
+  $('state').textContent = `${phaseTxt}${s.action ? (' · ' + s.action + '.py') : ''}`;
+  $('actTitle').textContent = actTxt;
+  $('phaseBadge').textContent = phaseTxt;
+  $('led').className = 'dot ' + ((s.active || s.action) ? 'act' : 'on');
+
+  $('fv').textContent = force.toFixed(2);
+  $('fbar').style.width = Math.min(100, (peak / Math.max(th * 2.2, 400)) * 100) + '%';
+  $('sigv').textContent = peak.toFixed(0);
+  $('sigth').textContent = th;
+  $('peakTxt').textContent = `PEAK ${peak.toFixed(0)}`;
+  $('line-tag').textContent = `TH ${th}`;
+
+  if (s.active && s.active !== prevActive) {
+    celebrate3D(s.active, Math.max(0.45, force), [5,6,9].includes(s.action), s.action);
+  } else if ((s.count || 0) > prevCount && s.action) {
+    celebrate3D(s.active || 2, 0.75, [5,6,9].includes(s.action), s.action);
+  }
+  prevActive = s.active;
+  prevCount = s.count || 0;
+
+  if (s.active) {
+    const zm = zoneOf(s.active);
+    $('mood').textContent = `${fmtNo(s.active)} · Zone ${zm.key} 感应中 ~ ♡`;
+    $('moodSub').textContent = '松手触发单按动作；0.45s 内同区双按触发随机 5 / 6 / 9';
+  } else if (s.action) {
+    $('mood').textContent = `正在执行 ${s.action}.py ~ ✨`;
+    $('moodSub').textContent = '支持按压任意 Zone A–E 平滑打断切换';
+  } else {
+    $('mood').textContent = (s.count || 0) > 0 ? '好喜欢和你一起玩呀 ♡' : '今天也想被温柔摸摸 ~ ♡';
+    $('moodSub').textContent = '支持真实感应垫、点击 3D 小猫或右侧 #01–#20 矩阵';
+  }
+
+  $('st-count').textContent = s.count ?? 0;
+  $('st-done').textContent = s.completed ?? 0;
+  $('st-preempt').textContent = s.preemptions ?? 0;
+
+  if (s.zones) {
+    Object.entries(s.zones).forEach(([k, v]) => {
+      const el = $('zc-' + k);
+      if (el) el.textContent = v;
+    });
+  }
+  if (!editingCfg) {
+    if (typeof s.threshold === 'number') $('threshold').value = s.threshold;
+    if (typeof s.double_window === 'number') $('window').value = s.double_window;
+  }
+
+  [...$('pads').children].forEach((b, i) => b.classList.toggle('active', s.active === i + 1));
+
+  const scaleMax = Math.max(400, peak * 1.12, th * 1.25);
+  const fills = $('bars').querySelectorAll('.bfill');
+  amps.forEach((v, i) => {
+    if (!fills[i]) return;
+    fills[i].style.height = Math.max(2, (v / scaleMax) * 100) + '%';
+    fills[i].classList.toggle('hot', v > th);
+  });
+  $('line').style.bottom = Math.min(95, Math.max(4, (th / scaleMax) * 100)) + '%';
+
+  if (Array.isArray(s.log) && s.log.length) {
+    $('log').innerHTML = s.log.map(x => `<li>🐾 ${x}</li>`).join('');
+  }
+};
+es.onerror = () => {
+  $('state').textContent = '重连中…';
+  $('led').className = 'dot';
+};
+
+load3DCat();
+</script>
+</body>
+</html>
