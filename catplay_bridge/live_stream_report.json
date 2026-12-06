@@ -1,0 +1,19 @@
+{
+  "mode": "synthetic serial chunks, real mj_step, fixed base",
+  "frames": 4000,
+  "sim_seconds": 81.00000000002271,
+  "started": [
+    2,
+    6
+  ],
+  "completed": 2,
+  "busy_rejected": 1,
+  "motion_rad": 1.2885681251341217,
+  "return_error_rad": 1.1324274851176597e-14,
+  "error_checks": [
+    "Expected 60 finite ASCII floats",
+    "Simulation scheduling stalled >0.5s",
+    "Nonmonotonic simulation clock",
+    "No valid serial frame within 1s"
+  ]
+}

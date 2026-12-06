@@ -308,7 +308,7 @@
       </div>
       <div>
         <h1>磁触觉小猫 · 3D 温馨陪伴台</h1>
-        <div class="sub">Zone A–E 单按触发基础动作 (2/3/4/7/8) · 同区连按两次随机触发彩蛋 (5/6/9)</div>
+        <div class="sub">5×4 矩阵按 Action 1–8 映射 · 17–19 长按 2s 触发随机彩蛋</div>
       </div>
     </div>
     <div class="hdr-right">
@@ -374,27 +374,28 @@
 
       <div class="sec-hd">
         <h2>🌼 5×4 SENSOR MATRIX</h2>
-        <small>序号 #01–#20 · 英文分区 Zone A–E</small>
+        <small>序号 #01–#20 · Action 1–8</small>
       </div>
 
       <div class="pad-tools">
         <label class="chk">
           <input type="checkbox" id="double">
-          <span>Double Tap (随机 5 / 6 / 9)</span>
+          <span>随机彩蛋测试 (5 / 6 / 9.py)</span>
         </label>
         <div style="display:flex;gap:5px;flex-wrap:wrap">
           <button class="preset" data-th="120" data-dw="0.45">120 灵敏</button>
-          <button class="preset" data-th="180" data-dw="0.45">180 默认</button>
-          <button class="preset" data-th="260" data-dw="0.50">260 稳健</button>
+          <button class="preset" data-th="220" data-dw="0.45">220 默认</button>
+          <button class="preset" data-th="300" data-dw="0.50">300 稳健</button>
         </div>
       </div>
 
       <div class="legend">
-        <span class="leg" style="background:var(--za);border-color:var(--za-bd)">Zone A → 2.py</span>
-        <span class="leg" style="background:var(--zb);border-color:var(--zb-bd)">Zone B → 3.py</span>
-        <span class="leg" style="background:var(--zc);border-color:var(--zc-bd)">Zone C → 4.py</span>
-        <span class="leg" style="background:var(--zd);border-color:var(--zd-bd)">Zone D → 7.py</span>
-        <span class="leg" style="background:var(--ze);border-color:var(--ze-bd)">Zone E → 8.py</span>
+        <span class="leg" style="background:var(--za);border-color:var(--za-bd)">Action 1 · 双臂雨刮招呼 (2.py)</span>
+        <span class="leg" style="background:var(--zb);border-color:var(--zb-bd)">Action 2 · 上下摆 (3.py)</span>
+        <span class="leg" style="background:var(--zc);border-color:var(--zc-bd)">Action 3 · 左右摆 (4.py)</span>
+        <span class="leg" style="background:var(--zd);border-color:var(--zd-bd)">Action 6 · 六周期正弦 (7.py)</span>
+        <span class="leg" style="background:var(--ze);border-color:var(--ze-bd)">Action 7 · 左右快扫停顿 (8.py)</span>
+        <span class="leg" style="background:#f3e8ff;border-color:#c4a7e7">17/18/19 (2s) · 随机画圈/前探/小幅挥棒 (5/6/9.py)</span>
       </div>
 
       <div class="pads" id="pads"></div>
@@ -448,39 +449,61 @@ const SENSOR_PARTS = [
 const PART_TO_SENSOR = { earL:1, earR:3, head:2, pawL:9, pawR:11, body:10, tail:20 };
 
 const GROUPS = [
-  [1,2,5,9],
-  [3,4,8,12],
-  [13,14,17,18],
-  [15,16,19,20],
+  [1,2,5],
+  [3,4,8],
+  [9,13,14],
+  [12,15,16],
   [6,7,10,11]
 ];
 const ZONE_META = [
-  { key:'A', action:2, bg:'var(--za)', bd:'var(--za-bd)' },
-  { key:'B', action:3, bg:'var(--zb)', bd:'var(--zb-bd)' },
-  { key:'C', action:4, bg:'var(--zc)', bd:'var(--zc-bd)' },
-  { key:'D', action:7, bg:'var(--zd)', bd:'var(--zd-bd)' },
-  { key:'E', action:8, bg:'var(--ze)', bd:'var(--ze-bd)' }
+  { key:'A', label:'Action 1', action:2, bg:'var(--za)', bd:'var(--za-bd)' },
+  { key:'B', label:'Action 2', action:3, bg:'var(--zb)', bd:'var(--zb-bd)' },
+  { key:'C', label:'Action 3', action:4, bg:'var(--zc)', bd:'var(--zc-bd)' },
+  { key:'D', label:'Action 6', action:7, bg:'var(--zd)', bd:'var(--zd-bd)' },
+  { key:'E', label:'Action 7', action:8, bg:'var(--ze)', bd:'var(--ze-bd)' }
 ];
-const PHASE_DESC = { waiting:'WAITING', idle:'IDLE', playing:'PLAYING', returning:'HOMING' };
+const HOLD_META = {
+  17: { key:'2s Hold', label:'2s · Act 4', action:5, bg:'#d6f2f6', bd:'#6eb7c4' },
+  18: { key:'2s Hold', label:'2s · Act 5', action:6, bg:'#ffe7ba', bd:'#dfa043' },
+  19: { key:'2s Hold', label:'2s · Act 8', action:9, bg:'#e9d8ff', bd:'#9d7cd8' },
+  20: { key:'Idle',    label:'None',       action:null, bg:'#dde6f2', bd:'#8ea4c4' }
+};
+const PHASE_DESC = { waiting:'待连接', idle:'空闲待命', playing:'正在执行', returning:'平滑归位', arm:'正在做动作', walk:'正在移动', settle:'正在站稳' };
+const ACTION_NAMES = {
+  2:'Action 1 · 双臂雨刮招呼 (2.py)',
+  3:'Action 2 · 上下摆 (3.py)',
+  4:'Action 3 · 左右摆 (4.py)',
+  5:'Action 4 · 随机画圈 (5.py)',
+  6:'Action 5 · 随机前探 (6.py)',
+  7:'Action 6 · 六周期正弦 (7.py)',
+  8:'Action 7 · 左右快扫停顿 (8.py)',
+  9:'Action 8 · 随机小幅挥棒 (9.py)'
+};
 
 const $ = id => document.getElementById(id);
 const fmtNo = n => '#' + String(n).padStart(2, '0');
-const zoneOf = n => ZONE_META[GROUPS.findIndex(a => a.includes(n))];
+let activeProfile = "touchlead";
+const DEFAULT_GROUPS = [[1,2,5,9],[3,4,8,12],[13,14,17,18],[15,16,19,20],[6,7,10,11]];
+const zoneOf = n => {
+  if (activeProfile === "touchlead" && HOLD_META[n]) return HOLD_META[n];
+  const idx = (activeProfile === "touchlead" ? GROUPS : DEFAULT_GROUPS).findIndex(a => a.includes(n));
+  return ZONE_META[idx >= 0 ? idx : 0];
+};
 
-// Build 5x4 Pads (ONLY Sensor Number + English Zone), Signal Bars, and Zone Chips
+// Build 5x4 Pads (Sensor Number + Action 1..8), Signal Bars, and Zone Chips
 for (let n = 1; n <= 20; n++) {
   const zm = zoneOf(n);
   const b = document.createElement('button');
   b.className = 'pad-btn';
   b.style.background = zm.bg;
-  b.title = `${fmtNo(n)} · Zone ${zm.key} → ${zm.action}.py`;
-  b.innerHTML = `<span class="p-top">${String(n).padStart(2,'0')}</span><span class="p-sub">Zone ${zm.key}</span>`;
+  b.title = zm.action ? `${fmtNo(n)} · ${zm.label} → ${zm.action}.py` : `${fmtNo(n)} · 无动作`;
+  b.innerHTML = `<span class="p-top">${String(n).padStart(2,'0')}</span><span class="p-sub">${zm.label}</span>`;
   b.onclick = () => triggerTouch(n, $('double').checked);
   $('pads').appendChild(b);
 
   const col = document.createElement('div');
   col.className = 'bcol';
-  col.innerHTML = `<div class="bfill" title="${fmtNo(n)} · Zone ${zm.key}"></div><span class="blbl">${String(n).padStart(2,'0')}</span>`;
+  col.innerHTML = `<div class="bfill" title="${fmtNo(n)} · ${zm.label}"></div><span class="blbl">${String(n).padStart(2,'0')}</span>`;
   $('bars').appendChild(col);
 }
 ZONE_META.forEach(zm => {
@@ -840,9 +863,11 @@ function celebrate3D(sensor, force, isDouble, actionNum) {
   view.classList.remove('kick'); void view.offsetWidth; view.classList.add('kick');
 
   const zm = zoneOf(sensor);
-  const actCode = actionNum ? `${actionNum}.py` : `${zm.action}.py`;
+  const resolvedAct = actionNum || zm.action;
+  const actCode = resolvedAct ? `${resolvedAct}.py` : '仅位置感应';
+  const zTitle = zm.key && zm.key.length === 1 ? `Zone ${zm.key}` : (zm.key || zm.label);
   const toast = $('taptoast');
-  toast.innerHTML = `<span class="num">${fmtNo(sensor)}</span>Zone ${zm.key} · ${isDouble ? 'Double · ' : ''}${actCode}`;
+  toast.innerHTML = `<span class="num">${fmtNo(sensor)}</span>${zTitle} · ${isDouble ? 'Double · ' : ''}${actCode}`;
   toast.classList.remove('show'); void toast.offsetWidth; toast.classList.add('show');
 
   const rp = document.createElement('div'); rp.className = 'ripple'; $('rippleLayer').appendChild(rp);
@@ -887,12 +912,16 @@ async function post(path, data) {
   }
 }
 
-function triggerTouch(sensor, isDouble) {
+function flashPad(sensor, ms = 850) {
   const padBtns = $('pads').children;
-  if (padBtns[sensor - 1]) {
+  if (sensor >= 1 && sensor <= 20 && padBtns[sensor - 1]) {
     padBtns[sensor - 1].classList.add('hit');
-    setTimeout(() => padBtns[sensor - 1].classList.remove('hit'), 480);
+    setTimeout(() => padBtns[sensor - 1].classList.remove('hit'), ms);
   }
+}
+
+function triggerTouch(sensor, isDouble) {
+  flashPad(sensor, 650);
   celebrate3D(sensor, 0.78, isDouble, null);
   post('/api/test_touch', { sensor, double: Boolean(isDouble) });
 }
@@ -916,21 +945,60 @@ document.addEventListener('keydown', e => {
   if (idx >= 0) triggerTouch(idx + 1, e.shiftKey || $('double').checked);
 });
 
-let prevActive = null, prevCount = 0;
+let prevActive = null, prevCount = 0, prevTouchSeq = null, recentSensor = null, recentUntil = 0;
 const es = new EventSource('/events');
 es.onmessage = e => {
   const s = JSON.parse(e.data);
+  if (s.profile && s.profile !== activeProfile) {
+    activeProfile = s.profile;
+    [...$('pads').children].forEach((button, index) => {
+      const meta = zoneOf(index + 1);
+      button.style.background = meta.bg;
+      button.title = `${fmtNo(index + 1)} · ${meta.label}`;
+      button.querySelector('.p-sub').textContent = meta.label;
+    });
+  }
   const th = s.threshold || 180;
   const amps = Array.isArray(s.amps) ? s.amps : new Array(20).fill(0);
   const peak = Math.max(0, ...amps);
   const force = peak > th ? Math.min(1, (peak - th) / Math.max(1, 1200 - th) * 0.8 + 0.2) : 0;
 
   const phaseTxt = PHASE_DESC[s.phase] || s.phase;
-  const actTxt = s.action ? `Action ${s.action} (${s.action}.py)` : 'IDLE · 待命中';
+  const actTxt = s.action ? (ACTION_NAMES[s.action] || `Action ${s.action} (${s.action}.py)`) : 'IDLE · 待命中';
   $('state').textContent = `${phaseTxt}${s.action ? (' · ' + s.action + '.py') : ''}`;
   $('actTitle').textContent = actTxt;
   $('phaseBadge').textContent = phaseTxt;
-  $('led').className = 'dot ' + ((s.active || s.action) ? 'act' : 'on');
+
+  const lt = s.last_touch && typeof s.last_touch.seq === 'number' ? s.last_touch : null;
+  let freshSensor = null;
+  if (prevTouchSeq === null) {
+    prevTouchSeq = lt ? lt.seq : 0;
+    freshSensor = lt ? lt.sensor : s.active;
+  } else if (lt && lt.seq !== prevTouchSeq) {
+    prevTouchSeq = lt.seq;
+    freshSensor = lt.sensor;
+  } else if (s.active && s.active !== prevActive) {
+    freshSensor = s.active;
+  }
+
+  if (freshSensor) {
+    recentSensor = freshSensor;
+    recentUntil = performance.now() + 900;
+    flashPad(freshSensor, 900);
+    const hitForce = lt && lt.sensor === freshSensor ? Math.min(1, Math.max(0.45, lt.amplitude / Math.max(400, th * 2))) : Math.max(0.45, force);
+    celebrate3D(freshSensor, hitForce, [5,6,9].includes(s.action), s.action);
+  } else if ((s.count || 0) > prevCount && (s.active || s.last_sensor)) {
+    const targetSensor = s.active || s.last_sensor;
+    recentSensor = targetSensor;
+    recentUntil = performance.now() + 900;
+    flashPad(targetSensor, 900);
+    celebrate3D(targetSensor, 0.75, [5,6,9].includes(s.action), s.action);
+  }
+  prevActive = s.active;
+  prevCount = s.count || 0;
+
+  const shownSensor = s.active || (performance.now() < recentUntil ? recentSensor : null);
+  $('led').className = 'dot ' + ((shownSensor || s.action) ? 'act' : 'on');
 
   $('fv').textContent = force.toFixed(2);
   $('fbar').style.width = Math.min(100, (peak / Math.max(th * 2.2, 400)) * 100) + '%';
@@ -939,24 +1007,22 @@ es.onmessage = e => {
   $('peakTxt').textContent = `PEAK ${peak.toFixed(0)}`;
   $('line-tag').textContent = `TH ${th}`;
 
-  if (s.active && s.active !== prevActive) {
-    celebrate3D(s.active, Math.max(0.45, force), [5,6,9].includes(s.action), s.action);
-  } else if ((s.count || 0) > prevCount && s.action) {
-    celebrate3D(s.active || 2, 0.75, [5,6,9].includes(s.action), s.action);
-  }
-  prevActive = s.active;
-  prevCount = s.count || 0;
+  const lastHint = s.last_sensor ? `最近触碰 ${fmtNo(s.last_sensor)} · ` : '';
+  const modeHint = s.profile === 'touchlead'
+    ? '1–16 触碰即发 · 17–19 长按 2s 触发彩蛋 · >3.5s 自动去剩磁校准'
+    : '松手触发单按动作 · 0.45s 内同区双按触发随机 5 / 6 / 9';
 
-  if (s.active) {
-    const zm = zoneOf(s.active);
-    $('mood').textContent = `${fmtNo(s.active)} · Zone ${zm.key} 感应中 ~ ♡`;
-    $('moodSub').textContent = '松手触发单按动作；0.45s 内同区双按触发随机 5 / 6 / 9';
+  if (shownSensor) {
+    const zm = zoneOf(shownSensor);
+    const zTitle = zm.key && zm.key.length === 1 ? `Zone ${zm.key}` : (zm.key || zm.label);
+    $('mood').textContent = `${fmtNo(shownSensor)} · ${zTitle} 感应中 ~ ♡`;
+    $('moodSub').textContent = modeHint;
   } else if (s.action) {
     $('mood').textContent = `正在执行 ${s.action}.py ~ ✨`;
-    $('moodSub').textContent = '支持按压任意 Zone A–E 平滑打断切换';
+    $('moodSub').textContent = lastHint + modeHint;
   } else {
     $('mood').textContent = (s.count || 0) > 0 ? '好喜欢和你一起玩呀 ♡' : '今天也想被温柔摸摸 ~ ♡';
-    $('moodSub').textContent = '支持真实感应垫、点击 3D 小猫或右侧 #01–#20 矩阵';
+    $('moodSub').textContent = lastHint + '支持真实感应垫、点击 3D 小猫或右侧 #01–#20 矩阵';
   }
 
   $('st-count').textContent = s.count ?? 0;

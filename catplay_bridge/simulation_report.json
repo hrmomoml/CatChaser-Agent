@@ -1,0 +1,86 @@
+{
+  "model": "D:\\RL\\projects\\roboparty_deploy-main\\catplay_bridge\\.local\\rpo_description\\mjcf\\rpo.xml",
+  "runner_sha256": "02894b64b480494dd4cbc5df28d61f531dc24922cc46d130f35b6a4c8c240272",
+  "mode": "fixed-base RPO, gravity, torque PD; no ROS/CAN or balance validation",
+  "mujoco": "4.1.0",
+  "profiles": {
+    "default": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "touchlead": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  },
+  "actions": [
+    {
+      "action": 2,
+      "commands": 957,
+      "sim_seconds": 19.14000000000041,
+      "max_tracking_error_rad": 0.028419402346859635,
+      "motion_rad": 1.2885681251341217
+    },
+    {
+      "action": 3,
+      "commands": 880,
+      "sim_seconds": 17.599999999998527,
+      "max_tracking_error_rad": 0.028892095837476872,
+      "motion_rad": 0.4064628188946036
+    },
+    {
+      "action": 4,
+      "commands": 657,
+      "sim_seconds": 13.139999999998157,
+      "max_tracking_error_rad": 0.028379959697431123,
+      "motion_rad": 0.37259892653903975
+    },
+    {
+      "action": 5,
+      "commands": 505,
+      "sim_seconds": 10.099999999999842,
+      "max_tracking_error_rad": 0.0285879353553129,
+      "motion_rad": 0.7831851499723264
+    },
+    {
+      "action": 6,
+      "commands": 880,
+      "sim_seconds": 17.599999999998527,
+      "max_tracking_error_rad": 0.029238857304812238,
+      "motion_rad": 0.9502896060142745
+    },
+    {
+      "action": 7,
+      "commands": 2470,
+      "sim_seconds": 49.39999999997557,
+      "max_tracking_error_rad": 0.028968758886371515,
+      "motion_rad": 1.3810082012307276
+    },
+    {
+      "action": 8,
+      "commands": 933,
+      "sim_seconds": 18.659999999999823,
+      "max_tracking_error_rad": 0.0285771514980106,
+      "motion_rad": 1.3799010195309331
+    },
+    {
+      "action": 9,
+      "commands": 740,
+      "sim_seconds": 14.799999999997237,
+      "max_tracking_error_rad": 0.0284442722969509,
+      "motion_rad": 0.8015417233163882
+    }
+  ]
+}

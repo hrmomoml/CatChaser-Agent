@@ -1,0 +1,17 @@
+{
+  "robot": "RPO_23dof",
+  "task": "RPO-BeyondMimic",
+  "motion_file": "rpo_crouch_02cm_3s.npz",
+  "num_envs_initial": 64,
+  "physics": "newton_mjwarp",
+  "python": "3.12",
+  "isaac_lab": "3.0.0",
+  "newton": "1.6.1",
+  "rsl_rl": "5.5.1",
+  "training_started": false,
+  "source_revisions": {
+    ".": "1d7fa2fbbd806d6fd38f808f647e5709a097808a",
+    "robolab": "5be222242215741734b6ba50c2460ec0c78d68d1",
+    "robolab/data/robots/roboparty/rpo": "8e0f8f78903dc147a5c094c0fdc14b4a78f1b667"
+  }
+}

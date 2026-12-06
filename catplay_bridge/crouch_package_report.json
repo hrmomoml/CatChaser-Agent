@@ -1,0 +1,12 @@
+{
+  "archive": "D:\\RL\\projects\\roboparty_deploy-main\\catplay_bridge\\.local\\crouch_dataset_5080_20261206.zip",
+  "bytes": 1992806,
+  "sha256": "df3b3a249db6e16b5144e29564fec024cf495e63ad97ecdf3ca66ccb3fa3c307",
+  "payload_files": 34,
+  "clips": 12,
+  "frames": 4812,
+  "minimum_com_margin_m": 0.04654722227416015,
+  "maximum_joint_speed_rad_s": 0.9874429106712341,
+  "training_executed": false,
+  "dynamic_rollout_executed": false
+}
